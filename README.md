@@ -9,7 +9,17 @@
 
 This is an extension of an ongoing research project on Arithmetic Circuit Homomorphic Encryption (ACHE), built on Fast Fully Homomorphic Encryption over the Torus (TFHE). This version adds ASN.1 Basic Encoding Rules (BER) to the messages between machines and computes integer expressions with up to 3 operands. The previous version of the project is <a href="https://github.com/powderfool000/ambitioushomo" target="_blank">here</a>.
 
-The project was presented at the Asia Conference on Computers and Communications (ACCC) 2020, with two published papers:
+### Paper for this work (SIDH)
+
+**<a href="https://ieeexplore.ieee.org/document/9681471" target="_blank">Arithmetic Circuit Homomorphic Encryption Key Pairing Comparisons and Analysis between Elliptic Curve Diffie Hellman and Supersingular Isogeny Diffie Hellman</a>**<br>
+Joshua Wen Xin Khoo, Justin Xin Wei Teoh, Chern Nam Yap<br>
+*2021 2nd Asia Conference on Computers and Communications (ACCC)*, pp. 138–142. DOI: [10.1109/ACCC54619.2021.00030](https://doi.org/10.1109/ACCC54619.2021.00030)
+
+This paper covers the key-pairing work in this repository: how the ACHE keys are distributed between machines, comparing Elliptic Curve Diffie-Hellman (ECDH) with Supersingular Isogeny Diffie-Hellman (SIDH).
+
+### Earlier papers on the base system
+
+The earlier version of the system was presented at ACCC 2020, in two papers:
 
 - <a href="https://ieeexplore.ieee.org/document/9347898" target="_blank">Applying Basic Encoding Rule (ITU-T X.690) on Integer Expressions using Arithmetic Circuit Homomorphic Encryption</a>
 - <a href="https://ieeexplore.ieee.org/document/9347935" target="_blank">Multi-Precision Integer Arithmetic Processing Using Arithmetic Circuit Homomorphic Encryption</a>
@@ -102,6 +112,7 @@ The earlier version of this system used the **Dragonfly** key exchange (a passwo
 - Parameters: `eA = 372`, `eB = 239` (the SIDHp751 prime `p = 2^372 · 3^239 − 1`). Smaller toy parameter sets are left in the code as comments.
 - `SIDHAliceCleaned.py` and `SIDHBobCleaned.py` at the root are the standalone Alice/Bob reference versions that the per-machine scripts were adapted from.
 - **Leftover names:** `Cloud/dragonfly_*.py` and `Client3/dragonfly_*.py` still have their old filenames, but they now contain the same SIDH code as the matching `sidh_*.py` files. The launchers (`*_dynamic*.py`) only call the `sidh_*.py` scripts.
+- The [2021 paper](https://ieeexplore.ieee.org/document/9681471) compares SIDH against Elliptic Curve Diffie-Hellman (ECDH) for distributing the ACHE keys.
 - `declaration.asn` still defines `DataDragonflyVerif` and `DataIntiate` from the Dragonfly version. They aren't used by the SIDH path.
 
 ---
@@ -156,6 +167,20 @@ IE-ACHE/
 └── AC058.pdf                    Paper
 ```
 
+### Committed binaries
+
+The compiled programs in the repository are **macOS x86-64 (Mach-O) executables**. They're kept as they were built during the project:
+
+| Binary | Built from |
+|---|---|
+| `Keygen/keygen` | `Keygen/keygen.c` |
+| `Client{1,2,3}/process` | `Client{1,2,3}/process.c` |
+| `Client{1,2,3}/alice` | `Client{1,2,3}/alice.c` |
+| `Cloud/cloud` | `Cloud/cloud.c` |
+| `Output/verif` | `Output/verif.c` |
+
+They need macOS with TFHE (and Boost, for `process`) installed at the same library paths as the original build machine. On Ubuntu, recompile from the `.c` sources (see [Setup](#setup)); `compile_c.py` writes the Linux builds over them in place.
+
 Most scripts also append timing measurements to `time.txt`, `delay.txt`, `encryptTime.txt`, `sharedkeysize.txt` and `keygenTime.txt`. These were used for the performance evaluation.
 
 ---
@@ -200,7 +225,7 @@ sudo make install
 
 2. **Assign the static IPs** from the [table above](#how-it-works). They are hard-coded, so changing them means editing the scripts.
 
-3. **Compile the C programs.** Do this on Linux even though binaries are committed: the committed `keygen`, `alice`, `process`, `cloud` and `verif` binaries are **macOS (Mach-O) builds** and won't run on Ubuntu.
+3. **Compile the C programs.** Do this on Linux even though binaries are committed: the committed binaries are macOS builds and won't run on Ubuntu (see [Committed binaries](#committed-binaries)).
    ```bash
    python3 compile_c.py
    ```
@@ -253,7 +278,7 @@ These are documented, not fixed, so the code stays as it was in 2021.
 
 - `compile_c.py`: in the "Boost not installed → linux" path, the compile loop is indented under `sys.exit()` and never runs. Answer `yes` to the Boost question (after installing Boost) instead.
 - `compile_c.py`: `cloud.c` matches a check that compares against the full path (`Cloud/cloud.c` vs `cloud.c`), so the `-fopenmp` build is never used.
-- Committed binaries are macOS builds. Recompile on Linux.
+- Committed binaries are macOS builds and are kept for the record. Recompile on Linux ([details](#committed-binaries)).
 - IP addresses and ports are hard-coded throughout.
 - `output_dynamic.py` prompts for up to 4 clients, but only 3 client folders exist.
 - `/` is accepted in expressions but treated as `*`.
