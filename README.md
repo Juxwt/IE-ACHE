@@ -106,14 +106,29 @@ Ports: **4380** is used for everything with Keygen and for Keygen's "finished" m
 
 ## Key exchange: Dragonfly to SIDH
 
-The earlier version of this system used the **Dragonfly** key exchange (a password-authenticated key exchange, the one used in WPA3's SAE) between machines. In May–June 2021 we replaced it with **Supersingular Isogeny Diffie-Hellman (SIDH)**, which was then considered a promising post-quantum key exchange.
+The earlier version of ACHE authenticated machines with the **Dragonfly Key Exchange** (IETF RFC 7664), which was added in *"Integrate Dragonfly Key Exchange (IETF - RFC 7664) into Arithmetic Circuit Homomorphic Encryption"* (IEEE PRDC 2019). Dragonfly is built on **Elliptic Curve Diffie-Hellman (ECDH)**, so in this project "Dragonfly" and "ECDH" refer to the same baseline.
+
+**Why change it:** TFHE, the encryption ACHE is built on, is lattice-based (Learning With Errors) and considered resistant to quantum computers. ECDH is not: Shor's algorithm breaks it on a large enough quantum computer. That made the key exchange the weak point of an otherwise post-quantum system. In May–June 2021 we replaced ECDH with **Supersingular Isogeny Diffie-Hellman (SIDH)**. It was a non-lattice post-quantum key exchange with one of the smallest key sizes in its class, and it supported perfect forward secrecy. The goal was a "comparable" replacement: similar or smaller key size, similar or lower latency, and similar or lower computation.
 
 - The SIDH code is a Python implementation with optimal strategies and Edwards arithmetic, based on Microsoft Research's [PQCrypto-SIDH](https://github.com/Microsoft/PQCrypto-SIDH) (Costello, Longa, Naehrig).
 - Parameters: `eA = 372`, `eB = 239` (the SIDHp751 prime `p = 2^372 · 3^239 − 1`). Smaller toy parameter sets are left in the code as comments.
 - `SIDHAliceCleaned.py` and `SIDHBobCleaned.py` at the root are the standalone Alice/Bob reference versions that the per-machine scripts were adapted from.
 - **Leftover names:** `Cloud/dragonfly_*.py` and `Client3/dragonfly_*.py` still have their old filenames, but they now contain the same SIDH code as the matching `sidh_*.py` files. The launchers (`*_dynamic*.py`) only call the `sidh_*.py` scripts.
-- The [2021 paper](https://ieeexplore.ieee.org/document/9681471) compares SIDH against Elliptic Curve Diffie-Hellman (ECDH) for distributing the ACHE keys.
 - `declaration.asn` still defines `DataDragonflyVerif` and `DataIntiate` from the Dragonfly version. They aren't used by the SIDH path.
+
+### Results from the paper
+
+The [2021 paper](https://ieeexplore.ieee.org/document/9681471) measured both versions on six VMs (single-core Intel i7, 1 GB RAM, Ubuntu 20.04.2), with each test run at least 5 times:
+
+| Measurement (average) | ECDH, 2 clients | ECDH, 3 clients | SIDH, 2 clients | SIDH, 3 clients |
+|---|---|---|---|---|
+| Latency per pairing session | 0.94 s | 1.65 s | 1.44 s | 2.29 s |
+| Entire HE key distribution | 67.6 s | 77.3 s | 56.5 s | 64.9 s |
+| Encrypting the HE and n-bit keys | 9.87 s | 9.52 s | 6.15 s | 6.59 s |
+| HE + n-bit key generation | 10.1 s | 9.5 s | 9.8 s | 8.7 s |
+| Shared secret size (before hashing) | ~510 bits | ~510 bits | ~1500 bits | ~1500 bits |
+
+Each SIDH pairing session took longer, but the whole key-distribution process finished about 11–13 s faster with SIDH. SIDH used slightly more CPU on Keygen and the clients and less on Cloud. The paper concluded that SIDH was "comparable" to ECDH, apart from its larger shared secret.
 
 ---
 
